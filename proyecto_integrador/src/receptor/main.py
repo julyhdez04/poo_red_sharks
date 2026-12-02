@@ -24,9 +24,9 @@ while True:
         print("Paquete invalido:", datos)
         continue
 
-    # t;p;h;fix;lat;lon;alt;sats;hora  (9 campos)
+    # t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx  (11 campos; 9 = firmware anterior sin UV)
     c = texto.split(";")
-    if len(c) != 9:
+    if len(c) not in (9, 11):
         print("Paquete invalido:", texto)
         continue
 
@@ -42,5 +42,12 @@ while True:
             c[6] or "None", c[7], c[8] or "--"))
     else:
         print("GPS: buscando señal... satélites: {}".format(c[7]))
+
+    if len(c) == 11 and c[10]:
+        i = float(c[10])
+        nivel = "bajo" if i < 3 else "moderado" if i < 6 else "alto" if i < 8 else "muy alto" if i < 11 else "extremo"
+        print("Índice UV: {} ({})".format(c[10], nivel))
+    elif len(c) == 11:
+        print("Índice UV: sin lectura")
 
     print("LoRa RSSI {} dBm, SNR {} dB".format(rssi, snr))
