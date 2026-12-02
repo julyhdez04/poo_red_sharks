@@ -42,6 +42,7 @@ a{color:var(--p)}
  <div class="card"><div class="lbl">Altitud (barométrica)</div><div class="val" id="vA">--<small> m</small></div><div class="sub">Estimada a 1013.25 hPa</div></div>
  <div class="card"><div class="lbl">Enlace LoRa (TX)</div><div class="val" id="vL" style="font-size:22px">--</div><div class="sub" id="sL">Fallidos: -- · último: --</div></div>
  <div class="card"><div class="lbl">GPS</div><div class="val" id="vF" style="font-size:22px">--</div><div class="sub" id="sF">Satélites: --</div></div>
+ <div class="card"><div class="lbl">Índice UV</div><div class="val" id="vU">--</div><div class="sub" id="sU">Sin lectura</div></div>
 </div>
 
 <div class="two">
@@ -65,12 +66,12 @@ a{color:var(--p)}
 </main>
 <script>
 const $=id=>document.getElementById(id), MAX=120;
-const S={t:null,p:null,h:null,H:[],gps:{fix:false,lat:null,lon:null,alt:null,sats:0,hora:null},trk:[],tx:{n:0,ok:0,bad:0,last:null},rssi:null,snr:null};
+const S={t:null,p:null,h:null,H:[],gps:{fix:false,lat:null,lon:null,alt:null,sats:0,hora:null},trk:[],tx:{n:0,ok:0,bad:0,last:null},rssi:null,snr:null,uv:null,uvmv:null};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 function log(m){const l=$('log');l.textContent+=m+'\n';if(l.textContent.length>4000)l.textContent=l.textContent.slice(-3000);l.scrollTop=l.scrollHeight}
 
-// ---- Parser: línea "TX ok t;p;h;fix;lat;lon;alt;sats;hora" que imprime main.py ----
+// ---- Parser: línea "TX ok t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx" que imprime main.py ----
 function feed(raw){
   const line=raw.trim(); if(!line)return; log(line);
   if(/^TX\s/i.test(line))return feedTX(line);
@@ -88,10 +89,12 @@ function feedRX(line){
   else if(m=line.match(/^alt\s*(\S+)\s*m,\s*sat\S*\s*(\d+),\s*(.+)$/)){S.gps.alt=m[1]==='None'?null:+m[1];S.gps.sats=+m[2];S.gps.hora=m[3]}
   else if(m=line.match(/^GPS:\s*buscando.*:\s*(\d+)/)){S.gps.fix=false;S.gps.sats=+m[1]}
   else if(m=line.match(/^LoRa RSSI\s*(-?[\d.]+)\s*dBm,\s*SNR\s*(-?[\d.]+)/)){S.rssi=+m[1];S.snr=+m[2];render()}
+  else if(m=line.match(/^.ndice UV:\s*([\d.]+)/)){S.uv=+m[1]}
+  else if(/^.ndice UV:\s*sin/.test(line)){S.uv=null}
   else if(/^-{5,}/.test(line)){render()}
   if(/^(alt|GPS: buscando|Presi|Humedad)/.test(line))render();
 }
-// Formato de la Pico transmisora: TX ok t;p;h;fix;lat;lon;alt;sats;hora
+// Formato de la Pico transmisora: TX ok t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx
 function feedTX(line){
   const m=line.match(/^TX\s+(ok|FALL\S*)\s+(.+)$/i); if(!m)return;
   const ok=m[1].toLowerCase()==='ok';
@@ -101,6 +104,7 @@ function feedTX(line){
   if(c.length<9||isNaN(t)||isNaN(p)||isNaN(h)){render();return}
   S.t=t;S.p=p;S.h=h;S.H.push({t,p,h});if(S.H.length>MAX)S.H.shift();
   const g=S.gps; g.fix=c[3]==='1'; g.sats=parseInt(c[7])||0; g.hora=c[8]||null;
+  if(c.length>=11){const u=parseFloat(c[10]);S.uv=isNaN(u)?null:u;const mv=parseFloat(c[9]);S.uvmv=isNaN(mv)?null:mv}
   if(g.fix&&c[4]!==''&&c[5]!==''){
     g.lat=+c[4];g.lon=+c[5];g.alt=c[6]===''?null:+c[6];
     const l=S.trk[S.trk.length-1];
@@ -110,12 +114,25 @@ function feedTX(line){
 }
 
 // ---- Render ----
+// Escala OMS: 0-2 bajo, 3-5 moderado, 6-7 alto, 8-10 muy alto, 11+ extremo
+function nivelUV(i){
+  if(i===null||i===undefined)return null;
+  const n=Math.floor(i);
+  if(n<=2)return{n:'Bajo',c:'#22c55e'};
+  if(n<=5)return{n:'Moderado',c:'#eab308'};
+  if(n<=7)return{n:'Alto',c:'#f97316'};
+  if(n<=10)return{n:'Muy alto',c:'#ef4444'};
+  return{n:'Extremo',c:'#a855f7'};
+}
 const f=(v,d)=>v===null||v===undefined?'--':v.toFixed(d);
 function render(){
   const T=S.H.map(h=>h.t),P=S.H.map(h=>h.p);
   $('vT').innerHTML=f(S.t,2)+'<small> °C</small>';$('vP').innerHTML=f(S.p,2)+'<small> hPa</small>';$('vH').innerHTML=f(S.h,1)+'<small> %</small>';
   if(T.length){$('sT').textContent='mín/máx: '+f(Math.min(...T),1)+' / '+f(Math.max(...T),1);$('sP').textContent='mín/máx: '+f(Math.min(...P),1)+' / '+f(Math.max(...P),1);const Hh=S.H.map(h=>h.h).filter(v=>v!=null);if(Hh.length)$('sH').textContent='mín/máx: '+f(Math.min(...Hh),1)+' / '+f(Math.max(...Hh),1)}
   if(S.p)$('vA').innerHTML=Math.round(44330*(1-Math.pow(S.p/1013.25,0.1903)))+'<small> m</small>';
+  const u=nivelUV(S.uv);
+  $('vU').textContent=f(S.uv,1);$('vU').style.color=u?u.c:'';
+  $('sU').textContent=u?u.n+(S.uvmv===null?'':' · '+Math.round(S.uvmv)+' mV'):'Sin lectura';
   const g=S.gps;
   $('vF').textContent=g.fix?'Fix obtenido':'Buscando señal…';$('vF').style.color=g.fix?css('--ok'):css('--bad');
   $('sF').textContent='Satélites: '+g.sats;
@@ -181,6 +198,6 @@ $('bCon').onclick=async()=>{
   }catch(e){log('Error: '+e.message);await desconectar()}
 };
 
-$('bClr').onclick=()=>{S.t=S.p=S.h=null;S.H=[];S.trk=[];S.tx={n:0,ok:0,bad:0,last:null};S.rssi=S.snr=null;S.gps={fix:false,lat:null,lon:null,alt:null,sats:0,hora:null};$('log').textContent='';render()};
+$('bClr').onclick=()=>{S.t=S.p=S.h=null;S.H=[];S.trk=[];S.tx={n:0,ok:0,bad:0,last:null};S.rssi=S.snr=null;S.uv=S.uvmv=null;S.gps={fix:false,lat:null,lon:null,alt:null,sats:0,hora:null};$('log').textContent='';render()};
 addEventListener('resize',render);render();
 </script></body></html>
