@@ -3,9 +3,11 @@ import time
 
 from bme280 import BME280
 from gps import GPS
+from guva import GUVA
 from sx127x import SX127x
 
 INTERVALO_MS = 3000
+OFFSET_UV_MV = 0   # mV con el sensor tapado (de noche o con cinta); ajusta al calibrar
 
 # ---------- Configuración ----------
 i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=100000)
@@ -22,6 +24,10 @@ else:
 # GPS: TX del módulo -> GP1
 gps = GPS(UART(0, baudrate=9600, tx=Pin(0), rx=Pin(1)))
 
+# UV GUVA-S12SD: SIG -> GP26 (ADC0), VCC -> 3V3
+uv = GUVA(26)
+uv.set_offset(OFFSET_UV_MV)
+
 # LoRa Ra-02 por SPI0
 spi = SPI(0, baudrate=1000000, polarity=0, phase=0,
           sck=Pin(18), mosi=Pin(19), miso=Pin(16))
@@ -32,6 +38,7 @@ print("LoRa listo")
 ultimo = time.ticks_ms()
 while True:
     gps.update()
+    uv.update()
 
     if time.ticks_diff(time.ticks_ms(), ultimo) >= INTERVALO_MS:
         ultimo = time.ticks_ms()
@@ -42,9 +49,13 @@ while True:
         lon = "{:.6f}".format(gps.lon) if con_fix else ""
         alt = "{:.1f}".format(gps.alt) if con_fix and gps.alt is not None else ""
 
-        paquete = "{:.2f};{:.2f};{:.1f};{};{};{};{};{};{}".format(
+        uv_mv = "{:.0f}".format(uv.mv) if uv.valido else ""
+        uv_idx = "{:.1f}".format(uv.indice) if uv.valido else ""
+
+        # t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx  (11 campos)
+        paquete = "{:.2f};{:.2f};{:.1f};{};{};{};{};{};{};{};{}".format(
             t, p, h, 1 if con_fix else 0, lat, lon, alt,
-            gps.sats, gps.hora or "")
+            gps.sats, gps.hora or "", uv_mv, uv_idx)
 
         ok = lora.enviar(paquete.encode())
         print("TX", "ok" if ok else "FALLÓ", paquete)
