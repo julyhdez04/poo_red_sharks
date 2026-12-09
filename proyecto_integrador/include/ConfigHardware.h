@@ -1,4 +1,5 @@
-# Configuracion global de hardware y parametros de red - Raspberry Pi Pico
+# include/config_hardware.py
+# Configuración global de hardware y parámetros de red - Raspberry Pi Pico
 
 # --- Bus I2C (Sensor BME280) ---
 I2C_ID = 0
