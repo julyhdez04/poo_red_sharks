@@ -1,14 +1,21 @@
 from machine import Pin, SPI
 import time
 
-from sx127x import SX127x
-from paquete import PaqueteSensores
-from escala_uv import nivel_uv
+# Configuración global de pines
+from config_hardware import (
+    SPI_ID, SPI_BAUDRATE, PIN_SPI_SCK, PIN_SPI_MOSI, PIN_SPI_MISO,
+    PIN_LORA_CS, PIN_LORA_RST
+)
 
-# ---------- LoRa Ra-02 por SPI0 (mismos pines que el transmisor) ----------
-spi = SPI(0, baudrate=1000000, polarity=0, phase=0,
-          sck=Pin(18), mosi=Pin(19), miso=Pin(16))
-lora = SX127x(spi, cs=Pin(17, Pin.OUT), rst=Pin(20, Pin.OUT))
+# Módulos POO desacoplados
+from Actuadores.sx127x import SX127x
+from SistemaControl.paquete import PaqueteSensores
+from SistemaControl.escala_uv import nivel_uv
+
+# ---------- LoRa Ra-02 por SPI0 ----------
+spi = SPI(SPI_ID, baudrate=SPI_BAUDRATE, polarity=0, phase=0,
+          sck=Pin(PIN_SPI_SCK), mosi=Pin(PIN_SPI_MOSI), miso=Pin(PIN_SPI_MISO))
+lora = SX127x(spi, cs=Pin(PIN_LORA_CS, Pin.OUT), rst=Pin(PIN_LORA_RST, Pin.OUT))
 lora.escuchar()
 print("Receptor LoRa listo, esperando datos...")
 
