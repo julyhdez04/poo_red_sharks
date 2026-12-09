@@ -1,35 +1,42 @@
 from machine import Pin, I2C, UART, SPI
 import time
 
-from gps import GPS
-from sx127x import SX127x
-from sensor_bme280 import SensorBME280
-from sensor_gps import SensorGPS
-from sensor_uv import SensorUV
-from led_indicador import LedIndicador
-from estacion import EstacionMeteorologica
+# Configuración global de pines
+from config_hardware import (
+    I2C_ID, PIN_I2C_SDA, PIN_I2C_SCL, I2C_FREQ,
+    UART_ID, PIN_GPS_TX, PIN_GPS_RX, GPS_BAUDRATE,
+    SPI_ID, SPI_BAUDRATE, PIN_SPI_SCK, PIN_SPI_MOSI, PIN_SPI_MISO,
+    PIN_LORA_CS, PIN_LORA_RST,
+    PIN_SENSOR_UV, PIN_LED_ROJO, PIN_LED_VERDE,
+    INTERVALO_MS, OFFSET_UV_MV, USAR_LEDS
+)
 
-INTERVALO_MS = 3000
-OFFSET_UV_MV = 0     # mV con el sensor tapado; ajusta al calibrar
-USAR_LEDS = True     # LED rojo GP14 / verde GP15 (pon False si no los tienes conectados)
+# Módulos POO desacoplados
+from Sensores.gps import GPS
+from Sensores.sensor_bme280 import SensorBME280
+from Sensores.sensor_gps import SensorGPS
+from Sensores.sensor_uv import SensorUV
+from Actuadores.sx127x import SX127x
+from Actuadores.led_indicador import LedIndicador
+from SistemaControl.estacion import EstacionMeteorologica
 
 # ---------- Hardware ----------
-i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=100000)
+i2c = I2C(I2C_ID, sda=Pin(PIN_I2C_SDA), scl=Pin(PIN_I2C_SCL), freq=I2C_FREQ)
 
 # LoRa Ra-02 por SPI0
-spi = SPI(0, baudrate=1000000, polarity=0, phase=0,
-          sck=Pin(18), mosi=Pin(19), miso=Pin(16))
-lora = SX127x(spi, cs=Pin(17, Pin.OUT), rst=Pin(20, Pin.OUT))
+spi = SPI(SPI_ID, baudrate=SPI_BAUDRATE, polarity=0, phase=0,
+          sck=Pin(PIN_SPI_SCK), mosi=Pin(PIN_SPI_MOSI), miso=Pin(PIN_SPI_MISO))
+lora = SX127x(spi, cs=Pin(PIN_LORA_CS, Pin.OUT), rst=Pin(PIN_LORA_RST, Pin.OUT))
 print("LoRa listo")
 
 # ---------- Nodos ----------
 bme = SensorBME280(i2c)
-gps = SensorGPS(GPS(UART(0, baudrate=9600, tx=Pin(0), rx=Pin(1))))
-uv = SensorUV(26)                      # SIG -> GP26 (ADC0)
+gps = SensorGPS(GPS(UART(UART_ID, baudrate=GPS_BAUDRATE, tx=Pin(PIN_GPS_TX), rx=Pin(PIN_GPS_RX))))
+uv = SensorUV(PIN_SENSOR_UV)
 uv.offset_mv = OFFSET_UV_MV
 
-led_rojo = LedIndicador(14, "LED_ROJO") if USAR_LEDS else None
-led_verde = LedIndicador(15, "LED_VERDE") if USAR_LEDS else None
+led_rojo = LedIndicador(PIN_LED_ROJO, "LED_ROJO") if USAR_LEDS else None
+led_verde = LedIndicador(PIN_LED_VERDE, "LED_VERDE") if USAR_LEDS else None
 
 # ---------- Estación ----------
 estacion = EstacionMeteorologica(bme, gps, uv, lora, INTERVALO_MS,
