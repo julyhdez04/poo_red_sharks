@@ -2,6 +2,8 @@ from machine import Pin, SPI
 import time
 
 from sx127x import SX127x
+from paquete import PaqueteSensores
+from escala_uv import nivel_uv
 
 # ---------- LoRa Ra-02 por SPI0 (mismos pines que el transmisor) ----------
 spi = SPI(0, baudrate=1000000, polarity=0, phase=0,
@@ -9,6 +11,31 @@ spi = SPI(0, baudrate=1000000, polarity=0, phase=0,
 lora = SX127x(spi, cs=Pin(17, Pin.OUT), rst=Pin(20, Pin.OUT))
 lora.escuchar()
 print("Receptor LoRa listo, esperando datos...")
+
+
+def mostrar(pq, rssi, snr):
+    # Mismo formato que lee el panel HTML
+    print("-" * 30)
+    print("Temperatura: {:.2f} °C".format(pq.t))
+    print("Presión:     {:.2f} hPa".format(pq.p))
+    print("Humedad:     {:.1f} %".format(pq.h))
+
+    if pq.fix and pq.lat is not None and pq.lon is not None:
+        print("GPS: lat {:.6f}, lon {:.6f}".format(pq.lat, pq.lon))
+        print("     alt {} m, satélites {}, {}".format(
+            "{:.1f}".format(pq.alt) if pq.alt is not None else "None",
+            pq.sats, pq.hora or "--"))
+    else:
+        print("GPS: buscando señal... satélites: {}".format(pq.sats))
+
+    if pq.uv_presente:
+        if pq.uv_idx is not None:
+            print("Índice UV: {:.1f} ({})".format(pq.uv_idx, nivel_uv(pq.uv_idx)))
+        else:
+            print("Índice UV: sin lectura")
+
+    print("LoRa RSSI {} dBm, SNR {} dB".format(rssi, snr))
+
 
 # ---------- Bucle principal ----------
 while True:
@@ -24,30 +51,9 @@ while True:
         print("Paquete invalido:", datos)
         continue
 
-    # t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx  (11 campos; 9 = firmware anterior sin UV)
-    c = texto.split(";")
-    if len(c) not in (9, 11):
+    paquete = PaqueteSensores.desde_texto(texto)
+    if paquete is None:
         print("Paquete invalido:", texto)
         continue
 
-    # Mismo formato que lee el panel HTML
-    print("-" * 30)
-    print("Temperatura: {} °C".format(c[0]))
-    print("Presión:     {} hPa".format(c[1]))
-    print("Humedad:     {} %".format(c[2]))
-
-    if c[3] == "1":
-        print("GPS: lat {}, lon {}".format(c[4], c[5]))
-        print("     alt {} m, satélites {}, {}".format(
-            c[6] or "None", c[7], c[8] or "--"))
-    else:
-        print("GPS: buscando señal... satélites: {}".format(c[7]))
-
-    if len(c) == 11 and c[10]:
-        i = float(c[10])
-        nivel = "bajo" if i < 3 else "moderado" if i < 6 else "alto" if i < 8 else "muy alto" if i < 11 else "extremo"
-        print("Índice UV: {} ({})".format(c[10], nivel))
-    elif len(c) == 11:
-        print("Índice UV: sin lectura")
-
-    print("LoRa RSSI {} dBm, SNR {} dB".format(rssi, snr))
+    mostrar(paquete, rssi, snr)
