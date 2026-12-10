@@ -1,5 +1,5 @@
 import time
-from paquete import PaqueteSensores
+from SistemaControl.paquete import PaqueteSensores
 
 
 class EstacionMeteorologica:
