@@ -1,0 +1,26 @@
+# ==============================================================================
+# Requisitos de Entorno y Dependencias - Estación Meteorológica IoT (RP2040)
+# Equivalente a platformio.ini para arquitectura MicroPython / Raspberry Pi Pico
+# ==============================================================================
+
+# --- 1. Firmware del Microcontrolador (Transmisor y Receptor) ---
+# Placa: Raspberry Pi Pico (RP2040)
+# Firmware requerido: MicroPython v1.23.0 o superior (RPI_PICO)
+# Módulos nativos integrados en el firmware (no requieren instalación por pip):
+#   - machine (Pin, I2C, UART, SPI, ADC)
+#   - time
+#   - struct
+
+# --- 2. Drivers y Librerías de Proyecto (incluidas en /lib) ---
+# No se requieren paquetes externos de mip/upip; todos los drivers están
+# implementados de forma nativa y desacoplada en el repositorio:
+#   - Sensores/bme280.py       (Driver I2C para sensor atmosférico BME280)
+#   - Sensores/gps.py          (Parser NMEA por UART para módulo GY-NEO6MV2)
+#   - Actuadores/sx127x.py     (Driver SPI para transceptor LoRa Ra-02 SX1278)
+
+# --- 3. Estación Terrena e Interfaz Web (src/interfaz/panal_principal.html) ---
+# Navegador web compatible con Web Serial API (Google Chrome 89+ o Microsoft Edge 89+)
+# Nota: No requiere dependencias de Python en PC (pyserial/flask) para la visualización.
+
+# --- 4. Herramientas Recomendadas de Desarrollo ---
+# Thonny IDE >= 4.1.0 o mpremote (para transferencia de archivos al sistema flash de la Pico)
