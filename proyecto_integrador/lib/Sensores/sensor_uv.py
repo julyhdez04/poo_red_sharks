@@ -1,7 +1,7 @@
 from machine import ADC
-from sensor_base import SensorBase
-from escala_uv import nivel_uv
-from filtro_media_movil import FiltroMediaMovil
+from Sensores.sensor_base import SensorBase
+from SistemaControl.escala_uv import nivel_uv
+from SistemaControl.filtro_media_movil import FiltroMediaMovil
 
 
 class SensorUV(SensorBase):
