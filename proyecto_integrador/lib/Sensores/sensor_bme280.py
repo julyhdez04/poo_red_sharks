@@ -1,5 +1,5 @@
-from bme280 import BME280
-from sensor_base import SensorBase
+from Sensores.bme280 import BME280
+from Sensores.sensor_base import SensorBase
 
 
 class SensorBME280(SensorBase):
