@@ -1,5 +1,5 @@
 from machine import Pin
-from actuador_base import ActuadorBase
+from Actuadores.actuador_base import ActuadorBase
 
 
 class LedIndicador(ActuadorBase):
