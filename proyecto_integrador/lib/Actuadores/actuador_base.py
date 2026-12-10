@@ -1,4 +1,4 @@
-from nodo_iot import NodoIoT
+from SistemaControl.nodo_iot import NodoIoT
 
 
 class ActuadorBase(NodoIoT):
