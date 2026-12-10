@@ -1,4 +1,4 @@
-from sensor_base import SensorBase
+from Sensores.sensor_base import SensorBase
 
 
 class SensorGPS(SensorBase):
