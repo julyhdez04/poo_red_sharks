@@ -40,12 +40,18 @@ Cada componente de hardware se representa como una clase que hereda de la superc
 
 | Componente | Interfaz | Pines de la Pico | Notas |
 | :--- | :--- | :--- | :--- |
-| **BME280** | I²C0, 100 kHz | SDA = GP4 · SCL = GP5 | Alimentado a 3.3 V. |
+| **BME280** | I²C0, 100 kHz | SDA = GP4 · SCL = GP5 | Alimentado a 3.3 V. Con SDO a tierra, su dirección I²C es `0x76`. |
 | **NEO6VM2** (GPS) | UART0, 9600 baudios | TX de la Pico = GP0 · RX de la Pico = GP1 | Cruzar TX con RX. El módulo acepta 3–5 V; los GPIO de la Pico son de 3.3 V. |
 | **Ra-02** (LoRa, SX1278) | SPI0, 1 MHz | SCK = GP18 · MOSI = GP19 · MISO = GP16 · CS = GP17 · RST = GP20 | Frecuencia de 433 MHz. Se alimenta a 3.3 V. |
-| **Sensor UV** | Analógica (ADC0) | GP26 | Se lee en mV y se corrige con `OFFSET_UV_MV` (mV con el sensor tapado). |
-| **LED rojo** (220 Ω) | Digital | GP14 | Encendido o parpadeando: el GPS aún no tiene fix. |
-| **LED verde** (220 Ω) | Digital | GP15 | Encendido: el GPS tiene fix y entrega posición válida. |
+| **Sensor UV** (GUVA-S12SD) | Analógica (ADC0) | GP26 | Se lee en mV y se corrige con `OFFSET_UV_MV` (mV con el sensor tapado). |
+| **LED rojo** (330 Ω) | Digital | GP14 | Encendido o parpadeando: el GPS aún no tiene fix. |
+| **LED verde** (330 Ω) | Digital | GP15 | Encendido: el GPS tiene fix y entrega posición válida. |
+ 
+**Diagrama esquemático del transmisor.**
+ 
+![Diagrama esquemático del transmisor](esquematico_transmisor.jpg)
+ 
+El esquemático muestra la Raspberry Pi Pico 2 conectada al BME280 (I²C), al módulo GPS, al módulo LoRa Ra-02 (SPI), al sensor UV GUVA-S12SD (entrada analógica GP26) y a los dos LED con su resistencia de 330 Ω. Los módulos se alimentan con la salida de 3.3 V de la Pico.
  
 *Los pines y parámetros de operación están centralizados en `config_hardware.py` (intervalo de transmisión de 3000 ms y uso de LED con `USAR_LEDS`).*
 
@@ -60,7 +66,7 @@ Cada componente de hardware se representa como una clase que hereda de la superc
     *   `latitud`, `longitud`, `altitud`, `velocidad`: posición, altura sobre el nivel del mar y velocidad (km/h) decodificadas de las sentencias NMEA.
     *   `satelites` y `fixValido`: indican si el receptor ya tiene posición válida. Se usan para el LED rojo o el verde y para el campo `gps.fix` del JSON.
 *   **Clase `LedIndicador`** (LED rojo y LED verde):
-    *   `pin`: pin digital de la Pico conectado al LED, a través de una resistencia de 220 Ω.
+    *   `pin`: pin digital de la Pico conectado al LED, a través de una resistencia de 330 Ω.
     *   `encendido` y `parpadeando`: estado actual del LED.
 *   **Clase `RelojNTP`**:
     *   `servidorNTP` (`pool.ntp.org`) y `desfaseSegundos` (−21600, o sea UTC−6): servidor y huso horario con los que se obtiene la hora local que se envía a la API.
