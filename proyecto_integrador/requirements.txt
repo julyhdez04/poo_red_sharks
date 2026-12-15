@@ -18,9 +18,14 @@
 #   - Sensores/gps.py          (Parser NMEA por UART para módulo GY-NEO6MV2)
 #   - Actuadores/sx127x.py     (Driver SPI para transceptor LoRa Ra-02 SX1278)
 
-# --- 3. Estación Terrena e Interfaz Web (src/interfaz/panal_principal.html) ---
+# --- 3. Panel web opcional (src/interfaz/panal_principal.html) ---
 # Navegador web compatible con Web Serial API (Google Chrome 89+ o Microsoft Edge 89+)
-# Nota: No requiere dependencias de Python en PC (pyserial/flask) para la visualización.
+# El panel web no necesita dependencias de Python.
 
-# --- 4. Herramientas Recomendadas de Desarrollo ---
+# --- 4. Dashboard HMI en la PC (src/dashboard) ---
+# Python >= 3.8 con Tkinter (viene con Python; en Linux: sudo apt install python3-tk)
+# Instalación: pip install -r requirements.txt
+pyserial>=3.5
+
+# --- 5. Herramientas Recomendadas de Desarrollo ---
 # Thonny IDE >= 4.1.0 o mpremote (para transferencia de archivos al sistema flash de la Pico)
