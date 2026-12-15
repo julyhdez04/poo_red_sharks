@@ -64,7 +64,14 @@ Cada componente de hardware se representa como una clase que hereda de la superc
     *   `servidorNTP` (`pool.ntp.org`) y `desfaseSegundos` (−21600, o sea UTC−6): servidor y huso horario con los que se obtiene la hora local que se envía a la API.
 *   **Clase `ClienteAPI`**:
     *   `ssid` y `url`: red WiFi y dirección del servidor (`http://132.248.26.212/api/sensores`) a donde se envían los datos.
-
+*   **Clase `SX127x`** (driver LoRa del Ra-02, SX1278):
+    *   `spi`, `cs` y `rst`: bus SPI y pines de selección y reinicio del módulo.
+    *   Parámetros de radio: frecuencia de 433 MHz, factor de dispersión SF7, ancho de banda de 125 kHz, potencia de 17 dBm (PA_BOOST), preámbulo de 8, palabra de sincronía `0x12` y CRC activado.
+*   **Clase `EstacionMeteorologica`**:
+    *   `_bme`, `_gps`, `_uv`, `_lora`, `_led_rojo`, `_led_verde`: objetos que recibe en el constructor. `_nodos`: lista con los nodos que recorre en cada ciclo. `_intervalo_tx_ms` y `_ultimo_tx`: control del tiempo entre transmisiones.
+*   **Clases `Aplicacion` y `AppTransmisor`**:
+    *   `_pausa_ms`, `_estacion` y `_lora` (en `Aplicacion`); `_i2c`, `_bme`, `_gps`, `_uv`, `_led_rojo` y `_led_verde` (en `AppTransmisor`).
+    
 #### **1.4. Mapeo de Métodos (Acciones del Hardware ➔ Funciones miembro)**
 
 *   **Clase `NodoIoT`** (interfaz común):
@@ -150,8 +157,7 @@ Los campos `t`, `p` y `h` salen de `SensorBME280` (°C, hPa y %). El bloque `gps
     *   *Respuesta:* El método `leer()` se redefine en cada sensor. En `SensorBME280` consulta el bus I²C y en `SensorGPS` decodifica sentencias NMEA recibidas por UART. `EstacionMeteorologica` recorre un `vector<NodoIoT*>` y llama a `actualizar()` e `imprimirSerie()` sin saber qué componente es cada uno. Además, el BME280 y el GPS entregan altitud por principios distintos (presión barométrica y satélites), y ambos la exponen con un método del mismo tipo.
 
 3.  **Encapsulamiento y Ocultamiento de Datos:**
-    *   *Respuesta:* Los pines, la dirección I²C, los baudios y las credenciales WiFi son **privados** y se fijan en el constructor, para que ningún otro módulo los cambie por error. La fórmula de altitud (`calcularAltitud()`) y la construcción del JSON (`construirJSON()`) también son privadas. Las variables medidas son **protegidas** o privadas: las escribe la propia clase al leer, y el resto del programa solo las consulta con getters públicos (`getTemperatura()`, `getLatitud()`, `tieneFix()`, etc.). Así los datos crudos del sensor no se modifican desde fuera de su clase.
-
+        *   *Respuesta:* Los atributos internos llevan guion bajo (`_pin`, `_encendido`, `_parpadeando`, `_intervalo_ms`, `_activo`) y se consultan con propiedades de solo lectura (`id`, `activo`, `encendido`, `parpadeando`). El intervalo solo se cambia con el *setter* de `intervalo_ms`, que valida que sea un entero de al menos 1 ms, y `FiltroMediaMovil` valida que la ventana sea de al menos 1 muestra. Los pines y parámetros de hardware están centralizados en `config_hardware.py` y se inyectan en los objetos al crearlos, para que ningún otro módulo los cambie por error. Así los datos crudos del sensor no se modifican desde fuera de su clase.
 ---
 
 ### **Sección 4: Evidencias de Funcionamiento (Validación Dual)**
