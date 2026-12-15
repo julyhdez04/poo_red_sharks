@@ -30,13 +30,15 @@ Cada componente de hardware se representa como una clase que hereda de la superc
 
 #### **1.1. Diagrama de Clases UML**
 
-![Diagrama de clases UML](evidencias/Diagrama_de_clases_UML.png)
-
-> Los nombres de las clases y los atributos siguen el diseño del proyecto y la estructura del repositorio de la API (estructuras `PaqueteSensores_t`, `PaqueteTiempo_t` y tareas `Sensores`, `TomarHora` y `Empaquetado`). Deben coincidir con el código final antes de entregar.
+![Diagrama de clases UML](uml_clases_final.png)
+  
+*   **Firmware (herencia):** `NodoIoT` es la superclase abstracta. De ella heredan `SensorBase` (abstracta, de la que heredan `SensorBME280`, `SensorGPS` y `SensorUV`), `ActuadorBase` (abstracta, de la que hereda `LedIndicador`) y `ReceptorLoRa`. Aparte, `AppTransmisor` y `AppReceptor` heredan de `Aplicacion`.
+*   **Firmware (relaciones):** `SensorBME280` compone un driver `BME280` y `SensorUV` compone un `FiltroMediaMovil`. `SensorGPS` agrega un `GPS`, que hereda del driver `LectorNMEA`. `EstacionMeteorologica` agrega tres sensores, dos `LedIndicador` y el `SX127x`, y usa `PaqueteSensores` (`a_texto`). `ReceptorLoRa` agrega el `SX127x` y usa `PaqueteSensores` (`desde_texto`). `EstacionTerrena` agrega al `ReceptorLoRa`. Cada aplicación crea su estación (composición).
+*   **Dashboard:** `DashboardHMI` compone las `TarjetaMedida` (una o más, heredan de `ttk.LabelFrame`), tres `GraficaLinea` (heredan de `tk.Canvas`), el `ParserTelemetria` y el `GestorAlarmas`, y agrega un `LectorBase` (heredado de `threading.Thread`) que puede ser `LectorSerie` o `LectorSimulado`. `ParserTelemetria` crea objetos `Lectura`, que contienen un `PaqueteSensores` y usan `escala_uv`.
 
 #### **1.2. Conexiones de Hardware (Raspberry Pi Pico)**
 
-	| Componente | Interfaz | Pines de la Pico | Notas |
+| Componente | Interfaz | Pines de la Pico | Notas |
 | :--- | :--- | :--- | :--- |
 | **BME280** | I²C0, 100 kHz | SDA = GP4 · SCL = GP5 | Alimentado a 3.3 V. |
 | **NEO6VM2** (GPS) | UART0, 9600 baudios | TX de la Pico = GP0 · RX de la Pico = GP1 | Cruzar TX con RX. El módulo acepta 3–5 V; los GPIO de la Pico son de 3.3 V. |
