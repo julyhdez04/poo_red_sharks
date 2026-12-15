@@ -85,13 +85,13 @@ Todos los pines están centralizados en [`include/config_hardware.py`](include/c
 | **GY-NEO6MV2** | Latitud, longitud, altitud, satélites y hora UTC | UART 0 (9600 bps) | `GP0` (TX) · `GP1` (RX) |
 | **GUVA-S12SD** | Radiación solar e índice UV filtrado | Analógica (ADC0) | `GP26` (SIG) |
 | **LoRa Ra-02 (SX1278)** | Transmisión inalámbrica de telemetría | SPI 0 | `GP18` (SCK) · `GP19` (MOSI) · `GP16` (MISO) · `GP17` (CS) · `GP20` (RST) |
-| **LED Amarillo** | Indicador de búsqueda/pérdida de señal GPS | Salida Digital | `GP14` |
-| **LED Verde** | Indicador de sincronización GPS válida (*fix*) | Salida Digital | `GP15` |
 
 ### Nodo Receptor (Estación Terrena)
 | Componente | Función | Interfaz | Pines Raspberry Pi Pico |
 | :--- | :--- | :--- | :---: |
 | **LoRa Ra-02 (SX1278)** | Recepción de paquetes y medición de RSSI / SNR | SPI 0 | `GP18` (SCK) · `GP19` (MOSI) · `GP16` (MISO) · `GP17` (CS) · `GP20` (RST) |
+| **LED Rojo** | Indicador de búsqueda/pérdida de señal GPS | Salida Digital | `GP14` |
+| **LED Verde** | Indicador de sincronización GPS válida (*fix*) | Salida Digital | `GP15` |
 
 ---
 
@@ -116,8 +116,8 @@ Todos los pines están centralizados en [`include/config_hardware.py`](include/c
 
 ## 5. Manual de Usuario
 
-1. **Encendido de estación remota:** Alimenta el nodo transmisor. El **LED rojo** comenzará a parpadear mientras el módulo GPS adquiere satélites; una vez obtenida la posición válida (*fix*), el **LED verde** permanecerá encendido y comenzará la transmisión de paquetes LoRa cada `3000 ms`.
-2. **Conexión en tierra:** Conecta la Raspberry Pi Pico receptora al puerto USB de la computadora (asegúrate de cerrar Thonny IDE para liberar el puerto COM/serial).
+1. **Encendido de estación remota:** Alimenta el nodo transmisor. Comenzará a transmitir paquetes LoRa cada `3000 ms`; el transmisor no lleva LEDs.
+2. **Conexión en tierra:** Conecta la Raspberry Pi Pico receptora al puerto USB de la computadora (asegúrate de cerrar Thonny IDE para liberar el puerto COM/serial). Los LEDs del receptor indican el estado del GPS del transmisor: **LED rojo** fijo mientras no hay posición válida, **LED verde** fijo cuando el último paquete trae *fix*, y ambos apagados si pasan 10 s sin recibir paquetes.
 3. **Visualización en tiempo real:**
    * Abre el archivo [`src/interfaz/panal_principal.html`](src/interfaz/panal_principal.html) en Chrome o Edge.
    * Haz clic en el botón **Conectar Puerto Serie** y selecciona el dispositivo USB de la Raspberry Pi Pico a `115200` baudios.

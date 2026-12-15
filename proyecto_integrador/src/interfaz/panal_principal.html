@@ -78,6 +78,8 @@ function feed(raw){
   if(m=line.match(/^Temperatura:\s*(-?[\d.]+)/)){S.t=parseFloat(m[1]);S.link=true}
   else if(m=line.match(/^Humedad:\s*([\d.]+)/)){S.h=parseFloat(m[1]);if(S.H.length)S.H[S.H.length-1].h=S.h}
   else if(m=line.match(/^UV:\s*[ií]ndice\s*(-?[\d.]+)\s*\(\s*(-?[\d.]+)\s*mV\)/)){S.uv=parseFloat(m[1]);S.uvmV=parseFloat(m[2]);if(S.H.length)S.H[S.H.length-1].uv=S.uv}
+  else if(/^.ndice UV:\s*sin/.test(line)){S.uv=null;S.uvmV=null}
+  else if(m=line.match(/^.ndice UV:\s*(-?[\d.]+)/)){S.uv=parseFloat(m[1]);S.uvmV=null;if(S.H.length)S.H[S.H.length-1].uv=S.uv}
   else if(/^Sin paquetes/.test(line)){S.link=false}
   else if(m=line.match(/^Presi.n:\s*([\d.]+)/)){S.p=parseFloat(m[1]);if(S.t!==null){S.H.push({t:S.t,p:S.p,h:S.h,uv:null});if(S.H.length>MAX)S.H.shift()}}
   else if(m=line.match(/^GPS:\s*lat\s*(-?[\d.]+),\s*lon\s*(-?[\d.]+)/)){
@@ -86,7 +88,7 @@ function feed(raw){
   else if(m=line.match(/^alt\s*(\S+)\s*m,\s*sat\S*\s*(\d+),\s*(.+)$/)){S.gps.alt=m[1]==='None'?null:+m[1];S.gps.sats=+m[2];S.gps.hora=m[3]}
   else if(m=line.match(/^GPS:\s*buscando.*:\s*(\d+)/)){S.gps.fix=false;S.gps.sats=+m[1]}
   else if(/^-{5,}/.test(line)){render()}
-  if(/^(alt|GPS: buscando|Presi|Humedad|UV|Sin paquetes)/.test(line))render();
+  if(/^(alt|GPS: buscando|Presi|Humedad|UV|.ndice UV|Sin paquetes)/.test(line))render();
 }
 
 // ---- Render ----
