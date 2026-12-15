@@ -159,11 +159,22 @@ t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx
 
 ### **Sección 4: Evidencias de Funcionamiento (Validación Dual)**
 
-#### **4.1. Captura de Pantalla de la API**
+#### **4.1. Captura de Pantalla del panel web**
 
-![Captura del Panel Principal de la API](evidencias/API.jpeg)
-
-
+Las siguientes capturas muestran la salida del receptor LoRa y las dos interfaces que la leen por USB serial.
+ 
+**Figura 1. Panel web conectado al receptor (datos reales).**
+ 
+![Panel web conectado al receptor con datos reales](panel_web_datos_reales.jpg)
+  
+**Figura 2. Registro serial del receptor.**
+ 
+![Registro serial del receptor](registro_serial_receptro.jpg)
+ 
+**Figura 3. Dashboard de supervisión (Python + Tkinter).**
+ 
+![Dashboard de supervisión en modo demo](dashboard_tkinter.jpg)
+ 
 #### **4.2. Fotografía del Circuito Físico Armado (Garantía de Autoría)**
 
 ![Circuito Físico Armado](evidencias/Circuito_fisico.jpeg)
