@@ -106,52 +106,47 @@ Cada componente de hardware se representa como una clase que hereda de la superc
     *   `Aplicacion.iniciar()` fija el orden de arranque (crear hardware, crear estación, iniciar estación) y `ejecutar()` repite `ciclo()` con una pausa de 10 ms. `_crear_lora()` crea el SPI y el SX127x y lo reutiliza cualquier nodo.
     *   `AppTransmisor._crear_hardware()` y `_crear_estacion()` sobrescriben los métodos del padre: crean I²C, LoRa, sensores y LED (si `USAR_LEDS`) e inyectan las dependencias en la estación.
     
-#### **1.5. Integración con la API**
+#### **1.5. Enlace LoRa y Formato del Paquete**
 
-La estación envía sus datos a la API del repositorio `API-SENSOR-UNAM` (servidor Node.js con Express) cada 10 segundos.
-
+La estación y el receptor se comunican por LoRa. El transmisor envía un paquete de texto cada 3 segundos y el receptor lo decodifica con la misma clase `PaqueteSensores`, de modo que el formato queda definido en un solo lugar.
+ 
 | Elemento | Descripción |
 | :--- | :--- |
-| `POST /api/sensores` | Recibe el JSON de la estación. El servidor guarda el último dato y un historial de hasta 120 lecturas, y agrega los puntos con fix a la trayectoria. |
-| `GET /api/sensores` | Entrega al panel web los datos guardados. El panel (`index.html`) los consulta cada 10 s. |
-| `POST /api/limpiar` | Borra el historial y la trayectoria. |
-
-Formato del JSON que arma `ClienteAPI.construirJSON()`:
-
-```json
-{
-  "t": 24.80,
-  "p": 848.60,
-  "h": 61.20,
-  "gps": {
-    "fix": true,
-    "lat": 19.543210,
-    "lon": -96.910000,
-    "alt": 1428.00,
-    "sats": 7,
-    "hora": "16:12:30"
-  }
-}
+| Transmisor (`main.py`, `AppTransmisor`) | Actualiza los nodos en cada ciclo y, cada `INTERVALO_MS` (3000 ms), arma un `PaqueteSensores` y lo envía por LoRa. Si el BME280 no tiene lectura válida, no transmite y lo avisa por el Monitor Serie. |
+| Receptor (`main_1.py`) | Pone el SX1278 en escucha continua, recibe con `recibir()`, decodifica con `PaqueteSensores.desde_texto()` y muestra temperatura, presión, humedad, GPS, índice UV con su nivel, RSSI y SNR. Los paquetes con CRC erróneo o formato inválido se descartan. |
+| Panel web (`panel_principal.html`) | Se conecta al puerto serie del receptor con Web Serial, lee las líneas con el formato que imprime `main_1.py` y las muestra en tarjetas, gráficas, posición GPS, trayectoria y registro serial. |
+ 
+Formato del paquete que arma `PaqueteSensores.a_texto()` (11 campos separados por `;`):
+ 
 ```
-
-Los campos `t`, `p` y `h` salen de `SensorBME280` (°C, hPa y %). El bloque `gps` sale de `SensorGPS`, y `hora` sale de `RelojNTP`.
-
+t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx
+24.80;848.60;61.2;1;19.543210;-96.910000;1428.0;7;16:12:30;512;3.4
+```
+ 
+| Campo | Contenido |
+| :--- | :--- |
+| `t`, `p`, `h` | Temperatura (°C, 2 decimales), presión (hPa, 2 decimales) y humedad (%, 1 decimal), desde `SensorBME280`. |
+| `fix` | `1` si el GPS tiene posición válida, `0` si no. |
+| `lat`, `lon`, `alt` | Latitud y longitud (6 decimales) y altitud (m, 1 decimal), desde `SensorGPS`. Vacíos si no hay fix. |
+| `sats`, `hora` | Satélites y hora tomada del GPS. La hora queda vacía si no hay dato. |
+| `uv_mv`, `uv_idx` | Lectura del sensor UV en mV y su índice (1 decimal), desde `SensorUV`. Vacíos si la lectura no es válida. |
 ---
 
 ### **Sección 2: El Registro de Errores ("Bug Log")**
  
 | # | Falla Física o Lógica Detectada | Causa Raíz (Hardware / Software) | Solución Técnica Implementada en Código / Conexión |
 | :--- | :--- | :--- | :--- |
-| **1** | Problemas en las conexiones: el BME280 o el GPS dejaban de responder de forma intermitente o no entregaban datos al armar el circuito. | Falsos contactos en la protoboard y en los cables de conexión, y líneas TX/RX del GPS sin cruzar entre el módulo y la Pico. | Se revisaron y se aseguraron las conexiones, se cruzó TX con RX y se verificó la alimentación de 3.3 V y la tierra común. En el código, `iniciar()` comprueba que el BME280 responda en `0x76` y avisa por el Monitor Serie si no lo hace. |
+| **1** | Problemas en las conexiones: el BME280, el GPS o el módulo LoRa dejaban de responder de forma intermitente o no entregaban datos al armar el circuito. | Falsos contactos en la protoboard y en los cables de conexión, y líneas TX/RX del GPS sin cruzar entre el módulo y la Pico. | Se revisaron y se aseguraron las conexiones, se cruzó TX con RX y se verificó la alimentación de 3.3 V y la tierra común.  En el código, el `SX127x` lanza un `OSError` si no detecta el módulo por SPI, y la estación no transmite si el BME280 no tiene lectura válida y lo avisa por el Monitor Serie. |
 | **2** | Calibración del GPS: el módulo encontraba satélites, pero no llegaba a calibrarse (no obtenía fix) y el LED verde no encendía. | El receptor necesita señal de al menos cuatro satélites con buena calidad para calcular la posición, y en el arranque en frío puede tardar desde decenas de segundos hasta varios minutos. Además, contar satélites no es lo mismo que tener posición válida. | `SensorGPS.tieneFix()` se basa en la validez de la posición decodificada, no en el número de satélites. El LED rojo parpadea mientras no hay fix y el verde enciende solo cuando la posición es válida. Se dio tiempo de arranque al módulo y se mejoró la ubicación de la antena. |
-| **3** | A veces el GPS no encontraba ningún satélite. | La antena no tenía vista despejada al cielo (por ejemplo, en interiores), o el módulo no recibía bien la alimentación o la comunicación serial con la Pico. | Se probó con la antena cerca de una ventana o en exterior, se verificó la velocidad de 9600 baudios y se confirmó en el Monitor Serie que llegaban sentencias NMEA. El estado "sin satélites" se muestra con el LED rojo y el campo `sats` del JSON en 0. |
+| **3** | A veces el GPS no encontraba ningún satélite. | La antena no tenía vista despejada al cielo (interiores), o el módulo no recibía bien la alimentación o la comunicación serial con la Pico. | Se probó con la antena cerca de una ventana o en exterior, se verificó la velocidad de 9600 baudios y se confirmó en el Monitor Serie que llegaban sentencias NMEA. El estado "sin satélites" se muestra con el LED rojo y el campo `sats` del paquete en 0. |
  
 ---
 
 ### **Sección 3: Justificación del Diseño Orientado a Objetos**
 
 1.  **Herencia y Reutilización de Código:**
-    *   *Respuesta:* Sí. La superclase abstracta es `NodoIoT`. De ella heredan `SensorBase`, `ActuadorBase` y `RelojNTP`. De `SensorBase` heredan `SensorBME280` y `SensorGPS`, y de `ActuadorBase` hereda `LedIndicador` (que se instancia dos veces, una para el LED rojo y otra para el verde). Las subclases reciben el identificador, el estado, el intervalo de actualización no bloqueante y, en los sensores, el conteo de errores y la validación de la lectura. Con herencia estas partes se escriben una sola vez. Sin ella habría que repetirlas en cada componente. Usar una sola clase `LedIndicador` para los dos LED evita duplicar código.
+    *   *Respuesta:* Sí. La superclase abstracta es `NodoIoT`. De ella heredan los sensores (`SensorBME280`, `SensorGPS` y `SensorUV`, a través de `SensorBase`) y `ActuadorBase`, de la que hereda `LedIndicador`. Las subclases reciben el identificador, el estado, el intervalo de actualización no bloqueante y su validación; con herencia estas partes se escriben una sola vez. También `AppTransmisor` hereda de `Aplicacion`, que fija el orden de arranque y el método `_crear_lora()` reutilizable. Además hay composición: `SensorGPS` contiene un objeto `GPS` y `EstacionMeteorologica` contiene los nodos y el radio.
+ 
 
 2.  **Polimorfismo:**
     *   *Respuesta:* El método `leer()` se redefine en cada sensor. En `SensorBME280` consulta el bus I²C y en `SensorGPS` decodifica sentencias NMEA recibidas por UART. `EstacionMeteorologica` recorre un `vector<NodoIoT*>` y llama a `actualizar()` e `imprimirSerie()` sin saber qué componente es cada uno. Además, el BME280 y el GPS entregan altitud por principios distintos (presión barométrica y satélites), y ambos la exponen con un método del mismo tipo.
