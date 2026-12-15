@@ -76,7 +76,7 @@ Todos los pines están centralizados en [`include/config_hardware.py`](include/c
 | **GY-NEO6MV2** | Latitud, longitud, altitud, satélites y hora UTC | UART 0 (9600 bps) | `GP0` (TX) · `GP1` (RX) |
 | **GUVA-S12SD** | Radiación solar e índice UV filtrado | Analógica (ADC0) | `GP26` (SIG) |
 | **LoRa Ra-02 (SX1278)** | Transmisión inalámbrica de telemetría | SPI 0 | `GP18` (SCK) · `GP19` (MOSI) · `GP16` (MISO) · `GP17` (CS) · `GP20` (RST) |
-| **LED Rojo** | Indicador de búsqueda/pérdida de señal GPS | Salida Digital | `GP14` |
+| **LED Amarillo** | Indicador de búsqueda/pérdida de señal GPS | Salida Digital | `GP14` |
 | **LED Verde** | Indicador de sincronización GPS válida (*fix*) | Salida Digital | `GP15` |
 
 ### Nodo Receptor (Estación Terrena)
