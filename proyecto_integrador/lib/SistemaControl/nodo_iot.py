@@ -13,6 +13,8 @@ class NodoIoT:
         self.intervalo_ms = intervalo_ms      # pasa por el setter (valida)
         self._activo = False
         self._ultimo = time.ticks_ms()
+        print("[{}] instancia creada ({}), intervalo {} ms".format(
+            self._id, type(self).__name__, self._intervalo_ms))
 
     # ---------- get / set ----------
     @property

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Panal principal</title>
+<title>Panel principal</title>
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--tx:#1a1d24;--mut:#6b7280;--bd:#e3e5ea;--t:#e4572e;--p:#2e86de;--ok:#16a34a;--bad:#d97706;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -13,11 +13,11 @@ main{max-width:1000px;margin:0 auto;padding:16px}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 h1{font-size:20px;margin:0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:inherit}
 button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
 button.pri{background:var(--p);color:#fff;border-color:var(--p)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mut);display:inline-block;margin-right:6px}
 .dot.on{background:var(--ok)}
+.dot.bad{background:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
 .lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
@@ -30,9 +30,9 @@ textarea{width:100%;height:80px;background:var(--bg);color:var(--tx);border:1px 
 a{color:var(--p)}
 </style></head><body><main>
 <header>
- <h1>Panal principal</h1>
+ <h1>Panel principal</h1>
  <div class="bar"><span><span class="dot" id="dot"></span><span id="st">Desconectado</span></span>
- <select id="baud" title="Baudios"><option>9600</option><option>57600</option><option selected>115200</option></select><button class="pri" id="bCon">Conectar USB</button><button id="bClr">Limpiar</button></div>
+ <button class="pri" id="bCon">Conectar USB</button><button id="bClr">Limpiar</button></div>
 </header>
 
 <div class="grid">
@@ -40,15 +40,15 @@ a{color:var(--p)}
  <div class="card"><div class="lbl">Presión</div><div class="val" id="vP">--<small> hPa</small></div><div class="sub" id="sP">mín/máx: --</div></div>
  <div class="card"><div class="lbl">Humedad</div><div class="val" id="vH">--<small> %</small></div><div class="sub" id="sH">mín/máx: --</div></div>
  <div class="card"><div class="lbl">Altitud (barométrica)</div><div class="val" id="vA">--<small> m</small></div><div class="sub">Estimada a 1013.25 hPa</div></div>
- <div class="card"><div class="lbl">Enlace LoRa (TX)</div><div class="val" id="vL" style="font-size:22px">--</div><div class="sub" id="sL">Fallidos: -- · último: --</div></div>
- <div class="card"><div class="lbl">GPS</div><div class="val" id="vF" style="font-size:22px">--</div><div class="sub" id="sF">Satélites: --</div></div>
- <div class="card"><div class="lbl">Índice UV</div><div class="val" id="vU">--</div><div class="sub" id="sU">Sin lectura</div></div>
+ <div class="card"><div class="lbl">Índice UV</div><div class="val" id="vU">--</div><div class="sub" id="sU">-- mV · mín/máx: --</div></div>
+ <div class="card"><div class="lbl">Calibración GPS</div><div class="val" id="vF" style="font-size:22px">--</div><div class="sub" id="sF">Satélites: --</div></div>
 </div>
 
 <div class="two">
  <div class="card"><div class="lbl">Temperatura (°C)</div><canvas id="cT"></canvas></div>
  <div class="card"><div class="lbl">Presión (hPa)</div><canvas id="cP"></canvas></div>
  <div class="card"><div class="lbl">Humedad (%)</div><canvas id="cH"></canvas></div>
+ <div class="card"><div class="lbl">Índice UV</div><canvas id="cU"></canvas></div>
 </div>
 
 <div class="two">
@@ -62,95 +62,56 @@ a{color:var(--p)}
 <div class="card" style="margin-bottom:12px">
  <div class="lbl">Registro serial</div><div id="log"></div>
 </div>
-<p class="sub">Conecta la Pico por USB (Chrome o Edge). Cierra Thonny antes, porque solo un programa puede usar el puerto.</p>
+<p class="sub">Conecta el receptor (Arduino Nano) por USB (Chrome o Edge). Cierra el monitor serie del IDE antes, porque solo un programa puede usar el puerto.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id), MAX=120;
-const S={t:null,p:null,h:null,H:[],gps:{fix:false,lat:null,lon:null,alt:null,sats:0,hora:null},trk:[],tx:{n:0,ok:0,bad:0,last:null},rssi:null,snr:null,uv:null,uvmv:null};
+const S={t:null,p:null,h:null,uv:null,uvmV:null,link:null,H:[],gps:{fix:false,lat:null,lon:null,alt:null,sats:0,hora:null},trk:[]};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 function log(m){const l=$('log');l.textContent+=m+'\n';if(l.textContent.length>4000)l.textContent=l.textContent.slice(-3000);l.scrollTop=l.scrollHeight}
 
-// ---- Parser: línea "TX ok t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx" que imprime main.py ----
+// ---- Parser: formato exacto de los print() del programa ----
 function feed(raw){
   const line=raw.trim(); if(!line)return; log(line);
-  if(/^TX\s/i.test(line))return feedTX(line);
-  feedRX(line);
-}
-// Formato del receptor (Nano): una línea por dato
-function feedRX(line){
   let m;
-  if(m=line.match(/^Temperatura:\s*(-?[\d.]+)/)){S.t=parseFloat(m[1])}
+  if(m=line.match(/^Temperatura:\s*(-?[\d.]+)/)){S.t=parseFloat(m[1]);S.link=true}
   else if(m=line.match(/^Humedad:\s*([\d.]+)/)){S.h=parseFloat(m[1]);if(S.H.length)S.H[S.H.length-1].h=S.h}
-  else if(m=line.match(/^Presi.n:\s*([\d.]+)/)){S.p=parseFloat(m[1]);S.tx.n++;S.tx.ok++;S.tx.last=Date.now();if(S.t!==null){S.H.push({t:S.t,p:S.p,h:S.h});if(S.H.length>MAX)S.H.shift()}}
+  else if(m=line.match(/^UV:\s*[ií]ndice\s*(-?[\d.]+)\s*\(\s*(-?[\d.]+)\s*mV\)/)){S.uv=parseFloat(m[1]);S.uvmV=parseFloat(m[2]);if(S.H.length)S.H[S.H.length-1].uv=S.uv}
+  else if(/^Sin paquetes/.test(line)){S.link=false}
+  else if(m=line.match(/^Presi.n:\s*([\d.]+)/)){S.p=parseFloat(m[1]);if(S.t!==null){S.H.push({t:S.t,p:S.p,h:S.h,uv:null});if(S.H.length>MAX)S.H.shift()}}
   else if(m=line.match(/^GPS:\s*lat\s*(-?[\d.]+),\s*lon\s*(-?[\d.]+)/)){
     S.gps.fix=true;S.gps.lat=+m[1];S.gps.lon=+m[2];
     const l=S.trk[S.trk.length-1];if(!l||l[0]!==S.gps.lat||l[1]!==S.gps.lon){S.trk.push([S.gps.lat,S.gps.lon]);if(S.trk.length>500)S.trk.shift()}}
   else if(m=line.match(/^alt\s*(\S+)\s*m,\s*sat\S*\s*(\d+),\s*(.+)$/)){S.gps.alt=m[1]==='None'?null:+m[1];S.gps.sats=+m[2];S.gps.hora=m[3]}
   else if(m=line.match(/^GPS:\s*buscando.*:\s*(\d+)/)){S.gps.fix=false;S.gps.sats=+m[1]}
-  else if(m=line.match(/^LoRa RSSI\s*(-?[\d.]+)\s*dBm,\s*SNR\s*(-?[\d.]+)/)){S.rssi=+m[1];S.snr=+m[2];render()}
-  else if(m=line.match(/^.ndice UV:\s*([\d.]+)/)){S.uv=+m[1]}
-  else if(/^.ndice UV:\s*sin/.test(line)){S.uv=null}
   else if(/^-{5,}/.test(line)){render()}
-  if(/^(alt|GPS: buscando|Presi|Humedad)/.test(line))render();
-}
-// Formato de la Pico transmisora: TX ok t;p;h;fix;lat;lon;alt;sats;hora;uv_mv;uv_idx
-function feedTX(line){
-  const m=line.match(/^TX\s+(ok|FALL\S*)\s+(.+)$/i); if(!m)return;
-  const ok=m[1].toLowerCase()==='ok';
-  S.tx.n++; if(ok)S.tx.ok++; else S.tx.bad++; S.tx.last=Date.now();
-  const c=m[2].split(';');
-  const t=parseFloat(c[0]),p=parseFloat(c[1]),h=parseFloat(c[2]);
-  if(c.length<9||isNaN(t)||isNaN(p)||isNaN(h)){render();return}
-  S.t=t;S.p=p;S.h=h;S.H.push({t,p,h});if(S.H.length>MAX)S.H.shift();
-  const g=S.gps; g.fix=c[3]==='1'; g.sats=parseInt(c[7])||0; g.hora=c[8]||null;
-  if(c.length>=11){const u=parseFloat(c[10]);S.uv=isNaN(u)?null:u;const mv=parseFloat(c[9]);S.uvmv=isNaN(mv)?null:mv}
-  if(g.fix&&c[4]!==''&&c[5]!==''){
-    g.lat=+c[4];g.lon=+c[5];g.alt=c[6]===''?null:+c[6];
-    const l=S.trk[S.trk.length-1];
-    if(!l||l[0]!==g.lat||l[1]!==g.lon){S.trk.push([g.lat,g.lon]);if(S.trk.length>500)S.trk.shift()}
-  }
-  render();
+  if(/^(alt|GPS: buscando|Presi|Humedad|UV|Sin paquetes)/.test(line))render();
 }
 
 // ---- Render ----
-// Escala OMS: 0-2 bajo, 3-5 moderado, 6-7 alto, 8-10 muy alto, 11+ extremo
-function nivelUV(i){
-  if(i===null||i===undefined)return null;
-  const n=Math.floor(i);
-  if(n<=2)return{n:'Bajo',c:'#22c55e'};
-  if(n<=5)return{n:'Moderado',c:'#eab308'};
-  if(n<=7)return{n:'Alto',c:'#f97316'};
-  if(n<=10)return{n:'Muy alto',c:'#ef4444'};
-  return{n:'Extremo',c:'#a855f7'};
-}
 const f=(v,d)=>v===null||v===undefined?'--':v.toFixed(d);
+function uvNivel(i){return i<3?['Bajo','#16a34a']:i<6?['Moderado','#eab308']:i<8?['Alto','#f97316']:i<11?['Muy alto','#dc2626']:['Extremo','#9333ea']}
 function render(){
   const T=S.H.map(h=>h.t),P=S.H.map(h=>h.p);
   $('vT').innerHTML=f(S.t,2)+'<small> °C</small>';$('vP').innerHTML=f(S.p,2)+'<small> hPa</small>';$('vH').innerHTML=f(S.h,1)+'<small> %</small>';
   if(T.length){$('sT').textContent='mín/máx: '+f(Math.min(...T),1)+' / '+f(Math.max(...T),1);$('sP').textContent='mín/máx: '+f(Math.min(...P),1)+' / '+f(Math.max(...P),1);const Hh=S.H.map(h=>h.h).filter(v=>v!=null);if(Hh.length)$('sH').textContent='mín/máx: '+f(Math.min(...Hh),1)+' / '+f(Math.max(...Hh),1)}
+  const U=S.H.map(h=>h.uv).filter(v=>v!=null);
+  if(S.uv!==null){const[nv,cl]=uvNivel(S.uv);$('vU').innerHTML=f(S.uv,1)+'<small> '+nv+'</small>';$('vU').style.color=cl}
+  else{$('vU').innerHTML='--';$('vU').style.color=''}
+  $('sU').textContent=(S.uvmV===null?'--':f(S.uvmV,0))+' mV · mín/máx: '+(U.length?f(Math.min(...U),1)+' / '+f(Math.max(...U),1):'--');
   if(S.p)$('vA').innerHTML=Math.round(44330*(1-Math.pow(S.p/1013.25,0.1903)))+'<small> m</small>';
-  const u=nivelUV(S.uv);
-  $('vU').textContent=f(S.uv,1);$('vU').style.color=u?u.c:'';
-  $('sU').textContent=u?u.n+(S.uvmv===null?'':' · '+Math.round(S.uvmv)+' mV'):'Sin lectura';
   const g=S.gps;
-  $('vF').textContent=g.fix?'Fix obtenido':'Buscando señal…';$('vF').style.color=g.fix?css('--ok'):css('--bad');
-  $('sF').textContent='Satélites: '+g.sats;
+  const vf=$('vF');
+  if(S.link===false){vf.innerHTML='<span class="dot"></span>Sin datos del emisor';vf.style.color=css('--mut');$('sF').textContent='Último estado conocido · satélites: '+g.sats}
+  else{vf.innerHTML='<span class="dot '+(g.fix?'on':'bad')+'"></span>'+(g.fix?'Calibrado':'No calibrado');vf.style.color=g.fix?css('--ok'):css('--bad');
+    $('sF').textContent=(g.fix?'Fix obtenido':'Buscando señal…')+' · satélites: '+g.sats}
   if(g.fix&&g.lat!==null){$('vC').textContent=g.lat.toFixed(6)+', '+g.lon.toFixed(6);
     $('sC').textContent='Altitud GPS: '+(g.alt===null?'--':g.alt+' m')+' · Hora: '+(g.hora||'--');
     const a=$('lnk');a.hidden=false;a.href='https://www.google.com/maps?q='+g.lat+','+g.lon}
   else{$('vC').textContent='Sin posición';$('lnk').hidden=true}
-  chart($('cT'),T,css('--t'));chart($('cP'),P,css('--p'));chart($('cH'),S.H.map(h=>h.h).filter(v=>v!=null),'#14b8a6');track();linkInfo();
+  chart($('cT'),T,css('--t'));chart($('cP'),P,css('--p'));chart($('cH'),S.H.map(h=>h.h).filter(v=>v!=null),'#14b8a6');chart($('cU'),U,'#a855f7');track();
 }
-function linkInfo(){
-  const t=S.tx,v=$('vL');
-  if(!t.n){v.textContent='--';v.style.color='';$('sL').textContent='Fallidos: -- · último: --';return}
-  const age=Math.round((Date.now()-t.last)/1000);
-  v.textContent=t.ok+' / '+t.n+' ok';
-  v.style.color=age>10?css('--bad'):css('--ok');
-  $('sL').textContent='Fallidos: '+t.bad+' · último hace '+age+' s'+(age>10?' (¿sin datos?)':'')+(S.rssi!==null?' · RSSI '+S.rssi+' dBm · SNR '+S.snr+' dB':'');
-}
-setInterval(linkInfo,1000);
 function setup(c){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);return[x,w,h]}
 function chart(c,d,col){
   const[x,w,h]=setup(c);x.font='11px system-ui';x.fillStyle=css('--mut');
@@ -190,7 +151,7 @@ $('bCon').onclick=async()=>{
   if(port){await desconectar();return}
   if(!('serial' in navigator)){alert('Web Serial no está disponible aquí. Usa Chrome/Edge, abre el archivo localmente o pega la salida abajo.');return}
   try{
-    port=await navigator.serial.requestPort();if(!port.readable)await port.open({baudRate:+$('baud').value});
+    port=await navigator.serial.requestPort();if(!port.readable)await port.open({baudRate:115200});
     status(true,'Conectado');$('bCon').textContent='Desconectar';
     const dec=new TextDecoderStream();pipe=port.readable.pipeTo(dec.writable).catch(()=>{});
     reader=dec.readable.getReader();const rd=reader;let buf='';
@@ -198,6 +159,6 @@ $('bCon').onclick=async()=>{
   }catch(e){log('Error: '+e.message);await desconectar()}
 };
 
-$('bClr').onclick=()=>{S.t=S.p=S.h=null;S.H=[];S.trk=[];S.tx={n:0,ok:0,bad:0,last:null};S.rssi=S.snr=null;S.uv=S.uvmv=null;S.gps={fix:false,lat:null,lon:null,alt:null,sats:0,hora:null};$('log').textContent='';render()};
+$('bClr').onclick=()=>{S.t=S.p=S.h=S.uv=S.uvmV=S.link=null;S.H=[];S.trk=[];S.gps={fix:false,lat:null,lon:null,alt:null,sats:0,hora:null};$('log').textContent='';render()};
 addEventListener('resize',render);render();
 </script></body></html>
