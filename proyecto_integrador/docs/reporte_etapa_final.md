@@ -49,12 +49,24 @@ Cada componente de hardware se representa como una clase que hereda de la superc
  
 **Diagrama esquemático del transmisor.**
  
-![Diagrama esquemático del transmisor](esquematico_transmisor.jpg)
+![Diagrama esquemático del transmisor](Esquematico_Transmisor_Etapa3.png)
  
 El esquemático muestra la Raspberry Pi Pico 2 conectada al BME280 (I²C), al módulo GPS, al módulo LoRa Ra-02 (SPI), al sensor UV GUVA-S12SD (entrada analógica GP26) y a los dos LED con su resistencia de 330 Ω. Los módulos se alimentan con la salida de 3.3 V de la Pico.
  
+**Diagrama esquemático del receptor (Raspberry Pi Pico 2).**
+ 
+![Diagrama esquemático del receptor con Raspberry Pi Pico 2](Esquematico_Receptor_pi_pico2_Etapa3.png)
+ 
+El receptor con Pico 2 usa el mismo módulo LoRa Ra-02 conectado por SPI0 con los mismos pines que el transmisor (SCK = GP18, MOSI = GP19, MISO = GP16, CS = GP17, RST = GP20), alimentado a 3.3 V. Solo lleva los dos LED indicadores (rojo en GP14 y verde en GP15), cada uno con su resistencia de 330 Ω a tierra.
+ 
+**Diagrama esquemático del receptor (Arduino Nano).**
+ 
+![Diagrama esquemático del receptor con Arduino Nano](Esquematico_Receptor_nano_Etapa3.png)
+ 
+La variante con Arduino Nano conecta el Ra-02 por SPI (NSS, MOSI, MISO y SCK en los pines D10 a D13). Como el Nano trabaja con lógica de 5 V y el Ra-02 con 3.3 V, las líneas que van del Nano al módulo pasan por divisores de tensión (resistencias de 1 kΩ y 2 kΩ) y el módulo se alimenta con la salida de 3.3 V del Nano. También incluye el LED verde y el LED rojo con resistencias de 330 Ω.
+ 
 *Los pines y parámetros de operación están centralizados en `config_hardware.py` (intervalo de transmisión de 3000 ms y uso de LED con `USAR_LEDS`).*
-
+ 
 #### **1.3. Mapeo de Atributos (Características Físicas ➔ Variables de Clase)**
 
 *   **Clase `SensorBME280`** (temperatura, humedad y presión por I²C):
