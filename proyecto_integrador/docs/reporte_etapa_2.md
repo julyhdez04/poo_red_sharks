@@ -1,15 +1,15 @@
 # POO Red Sharks — Universidad Veracruzana
 ## **Reporte del Proyecto Integrador — Programación Orientada a Objetos**
 ### **EE: Temas Selectos de IIE II (Código: IEDI 18005)**
-#### **Facultad de Instrumentación Electrónica — Universidad Veracruzana**
+**Facultad de Instrumentación Electrónica — Universidad Veracruzana**
 
 ---
 
 ### **Información General del Equipo**
 
-*   **Número de Práctica / Etapa:** Proyecto Integrador — [Etapa 2]
-*   **Título del Proyecto:** Estación Meteorológica Automatizada con Raspberry Pi Pico y API
-*   **Fecha de Entrega:** 21/11/2026
+*   **Número de Práctica / Etapa:** Proyecto Integrador — [Etapa final]
+*   **Título del Proyecto:** Estación Meteorológica Automatizada con Raspberry Pi Pico 2 y API
+*   **Fecha de Entrega:** 14/12/2026
 *   **Enlace al Repositorio de GitHub:** <https://github.com/julyhdez04/poo_red_sharks.git>
 *   **Repositorio de la API (servidor y panel):** <https://github.com/SNPAIX/API-SENSOR-UNAM.git>
 
@@ -24,11 +24,9 @@
 
 ### **Sección 1: Mapeo de Abstracción (Hardware ➔ POO)**
 
-La estación usa una **Raspberry Pi Pico** (microcontrolador RP2040) con dos sensores: un **BME280** (temperatura, humedad y presión) y un módulo GPS **NEO6VM2**. Dos LED, uno rojo y uno verde, indican si el GPS ya tiene posición válida. Cada 10 segundos la estación envía sus lecturas, en formato JSON, a la API del repositorio `API-SENSOR-UNAM`, que las guarda y las muestra en un panel web.
+La estación usa una **Raspberry Pi Pico** (microcontrolador RP2040) programada en MicroPython, con tres sensores: un **BME280** (temperatura, humedad y presión)  un módulo GPS NEO6VM2 y un sensor UV analógico. Dos LED, uno rojo y uno verde, indican si el GPS ya tiene posición válida.  Cada 3 segundos la estación envía sus lecturas, como un paquete de texto, por un enlace LoRa a un nodo receptor, que decodifica el paquete y lo envia en formato JSON, a la API del repositorio `API-SENSOR-UNAM`, que las guarda y las muestra en un panel web.
 
-Cada componente se representa como una clase que hereda de la superclase abstracta `NodoIoT`.
-
-> **Pendiente de confirmar:** la Raspberry Pi Pico estándar no trae WiFi. Para enviar datos a la API hace falta una **Pico W** o un módulo WiFi externo. Indicar aquí cuál se usó.
+Cada componente de hardware se representa como una clase que hereda de la superclase abstracta `NodoIoT`. El transmisor se arma con una clase de aplicación (`AppTransmisor`, hija de `Aplicacion`) que crea el hardware y la estación.
 
 #### **1.1. Diagrama de Clases UML**
 
@@ -38,14 +36,16 @@ Cada componente se representa como una clase que hereda de la superclase abstrac
 
 #### **1.2. Conexiones de Hardware (Raspberry Pi Pico)**
 
-| Componente | Interfaz | Pines de la Pico | Notas |
+	| Componente | Interfaz | Pines de la Pico | Notas |
 | :--- | :--- | :--- | :--- |
-| **BME280** | I²C0 (dirección `0x76`) | SDA = GP4 · SCL = GP5 | Alimentado a 3.3 V. Son los mismos pines que usa el repo de la API (`Wire.begin(4, 5)`). |
+| **BME280** | I²C0, 100 kHz | SDA = GP4 · SCL = GP5 | Alimentado a 3.3 V. |
 | **NEO6VM2** (GPS) | UART0, 9600 baudios | TX de la Pico = GP0 · RX de la Pico = GP1 | Cruzar TX con RX. El módulo acepta 3–5 V; los GPIO de la Pico son de 3.3 V. |
+| **Ra-02** (LoRa, SX1278) | SPI0, 1 MHz | SCK = GP18 · MOSI = GP19 · MISO = GP16 · CS = GP17 · RST = GP20 | Frecuencia de 433 MHz. Se alimenta a 3.3 V. |
+| **Sensor UV** | Analógica (ADC0) | GP26 | Se lee en mV y se corrige con `OFFSET_UV_MV` (mV con el sensor tapado). |
 | **LED rojo** (220 Ω) | Digital | GP14 | Encendido o parpadeando: el GPS aún no tiene fix. |
 | **LED verde** (220 Ω) | Digital | GP15 | Encendido: el GPS tiene fix y entrega posición válida. |
-
-*Los pines de los LED y del GPS son una propuesta. Ajustar si en el circuito armado son otros.*
+ 
+*Los pines y parámetros de operación están centralizados en `config_hardware.py` (intervalo de transmisión de 3000 ms y uso de LED con `USAR_LEDS`).*
 
 #### **1.3. Mapeo de Atributos (Características Físicas ➔ Variables de Clase)**
 
