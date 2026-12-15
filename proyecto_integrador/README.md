@@ -33,6 +33,9 @@ El firmware aplica un diseño desacoplado en tres capas: definición centralizad
     │   ├── SistemaControl/             # Lógica central, nodos base y tramas
     │   │   ├── nodo_iot.py             # Superclase abstracta base con temporización no bloqueante
     │   │   ├── estacion.py             # Orquestador principal de la estación transmisora
+    │   │   ├── estacion_terrena.py     # Orquestador principal de la estación receptora
+    │   │   ├── receptor_lora.py        # Nodo que recibe, valida e imprime las tramas LoRa
+    │   │   ├── aplicacion.py           # Clase base del arranque (la heredan transmisor y receptor)
     │   │   ├── paquete.py              # Serialización y deserialización de tramas LoRa
     │   │   ├── filtro_media_movil.py   # Filtro digital de suavizado para lecturas analógicas
     │   │   └── escala_uv.py            # Clasificación normativa de riesgo por índice UV
@@ -52,6 +55,12 @@ El firmware aplica un diseño desacoplado en tres capas: definición centralizad
     │   │   └── main.py                 # Firmware del nodo remoto (adquisición y envío LoRa)
     │   ├── receptor/
     │   │   └── main.py                 # Firmware de estación terrena (recepción y salida serial)
+    │   ├── dashboard/                  # Dashboard HMI de supervisión en la PC (Tkinter + pyserial)
+    │   │   ├── main.py                 # Punto de entrada (--demo = datos simulados)
+    │   │   ├── dashboard_hmi.py        # class DashboardHMI: ventana, tarjetas, gráficas y bitácora
+    │   │   ├── lector_serie.py         # Hilos lectores (threading.Thread): puerto serie y simulador
+    │   │   ├── telemetria.py           # Analizador de la salida del receptor y objeto Lectura
+    │   │   └── alarmas.py              # Reglas de alarma (fix GPS, UV, enlace, temperatura)
     │   └── interfaz/
     │       └── panal_principal.html    # Panel web de monitoreo en tiempo real (Web Serial API)
     ├── requirements.txt                # Especificaciones de firmware MicroPython y entorno
@@ -113,3 +122,40 @@ Todos los pines están centralizados en [`include/config_hardware.py`](include/c
    * Abre el archivo [`src/interfaz/panal_principal.html`](src/interfaz/panal_principal.html) en Chrome o Edge.
    * Haz clic en el botón **Conectar Puerto Serie** y selecciona el dispositivo USB de la Raspberry Pi Pico a `115200` baudios.
    * El panel desplegará en tiempo real temperatura, presión, humedad, coordenadas GPS, índice UV y calidad del enlace RF (RSSI y SNR).
+
+---
+
+## 6. Dashboard de Supervisión en la PC (Tkinter)
+
+Además del panel web, la estación terrena se supervisa desde una aplicación de escritorio en **Python + Tkinter** (`src/dashboard/`), programada con POO.
+
+### Requisitos y ejecución
+* Python 3.8 o superior con Tkinter (viene incluido; en Linux: `sudo apt install python3-tk`).
+* `pip install -r requirements.txt` (instala `pyserial`).
+
+```bash
+python src/dashboard/main.py          # conecta con la Pico receptora
+python src/dashboard/main.py --demo   # datos simulados, sin hardware (útil para ensayar)
+```
+
+1. Conecta la Pico **receptora** por USB y cierra Thonny (solo un programa puede usar el puerto).
+2. En el dashboard elige el puerto (`COMx` en Windows, `/dev/ttyACM0` en Linux) a `115200` baudios y presiona **Conectar**.
+3. Las tarjetas muestran temperatura, presión, humedad, altitud, índice UV (con color por nivel de riesgo), estado del GPS y calidad del enlace LoRa (RSSI, SNR, paquetes recibidos e inválidos). Las gráficas guardan las últimas 120 lecturas.
+4. La **bitácora** registra cada paquete, los mensajes del firmware y las alarmas (GPS sin fix, UV alto, temperatura alta, señal débil, enlace caído). Se puede limpiar o guardar en un `.txt`.
+
+### Arquitectura
+| Clase | Archivo | Responsabilidad |
+| :--- | :--- | :--- |
+| `DashboardHMI` | `dashboard_hmi.py` | Toda la interfaz gráfica encapsulada; vacía la cola de datos con `after()`. |
+| `TarjetaMedida`, `GraficaLinea` | `dashboard_hmi.py` | Componentes visuales reutilizables. |
+| `LectorBase` → `LectorSerie` / `LectorSimulado` | `lector_serie.py` | Hilos (`threading.Thread`) que leen el puerto sin congelar la ventana. Polimorfismo: la interfaz los trata igual. |
+| `ParserTelemetria`, `Lectura` | `telemetria.py` | Convierte las líneas que imprime el receptor en objetos. Reutiliza `PaqueteSensores` y `nivel_uv` del firmware. |
+| `GestorAlarmas` | `alarmas.py` | Genera avisos solo cuando algo cambia. |
+
+### Pruebas en la PC
+Desde la raíz del repositorio:
+
+```bash
+python -m unittest discover -s tests/proyecto_integrador -v
+```
+Incluyen un radio LoRa falso: comprueban que lo que imprime el receptor lo entiende el dashboard.
