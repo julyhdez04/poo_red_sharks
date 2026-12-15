@@ -175,11 +175,16 @@ Las siguientes capturas muestran la salida del receptor LoRa y las dos interface
  
 ![Dashboard de supervisión en modo demo](dashboard_tkinter.jpg)
  
-#### **4.2. Fotografía del Circuito Físico Armado (Garantía de Autoría)**
+#### **4.2. Fotografía del Circuito Físico Armado**
 
-![Circuito Físico Armado](evidencias/Circuito_fisico.jpeg)
+**Figura 4. Etapa transmisora.**
+ 
+![Etapa transmisora](etapa_transmisora.jpeg)
+ 
+ 
+**Figura 5. Etapa receptora.**
 
-![Estación Meteorológica y Panel Web en Funcionamiento](evidencias/API_Circuito.jpeg)
+![Etapa transmisora](etapa_receptora.jpeg)
 
  
 #### **4.3. Enlace Directo al Video Demostrativo**
