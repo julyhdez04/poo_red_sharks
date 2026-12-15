@@ -69,8 +69,9 @@ Cada componente de hardware se representa como una clase que hereda de la superc
 
 *   **Clase `NodoIoT`** (interfaz común):
     *   `iniciar()`: configura el hardware de ese componente (bus, puerto serie, pin o conexión).
-    *   `actualizar()`: se llama en cada vuelta del ciclo principal. Lee o actúa cuando se cumple el intervalo, sin usar `delay()`.
+    *   `actualizar()`: se llama en cada vuelta del ciclo principal. Si el nodo está activo y ya pasó su intervalo, llama a `_ejecutar()`. Devuelve `True` si hubo ejecución y no usa una espera bloqueante.
     *   `imprimirSerie()`: envía al Monitor Serie (115200 baudios) el estado del objeto.
+    *   `_ejecutar()`: acción periódica que define cada subclase.
 *   **Clase `SensorBME280`**:
     *   `iniciar()`: abre el bus I²C en GP4/GP5 y comprueba que el chip responda en `0x76`. Si no responde, lo reporta por el Monitor Serie.
     *   `leer()`: pide temperatura, humedad y presión al sensor y marca la lectura como válida o suma un error.
@@ -81,8 +82,23 @@ Cada componente de hardware se representa como una clase que hereda de la superc
 *   **Clase `LedIndicador`**:
     *   `encender()`, `apagar()`, `parpadear()`: activan o desactivan físicamente el pin del LED.
 *   **Clase `EstacionMeteorologica`**:
+  *   `iniciar()`: inicia todos los nodos. `ciclo()`: una vuelta del bucle; actualiza los nodos, los indicadores y transmite cuando se cumple el intervalo.
     *   `actualizarIndicadores()`: enciende el LED verde y apaga el rojo si `tieneFix()` es verdadero; en caso contrario hace parpadear el rojo y apaga el verde.
-
+  *   `_transmitir()`: arma el paquete y lo envía por LoRa; no transmite si el BME280 no tiene lectura válida.
+*   **Clase `SensorUV`**:
+    *   Lee el ADC, resta `offset_mv` y calcula el índice UV; si la lectura no es válida, `valido` es falso y el paquete lleva los campos de UV vacíos.
+*   **Clase `SX127x`**:
+    *   `__init__()`: reinicia el módulo, verifica que responda (si no, lanza `OSError` pidiendo revisar el cableado SPI) y configura la radio.
+    *   `enviar(datos, timeout_ms)`: transmite y espera el fin de transmisión; devuelve `True` o `False` si se agotó el tiempo.
+    *   `escuchar()` y `recibir()`: ponen el módulo en recepción continua y entregan `(bytes, rssi, snr)`, o `None` si no hay paquete o el CRC falló.
+*   **Clase `PaqueteSensores`**:
+    *   `desde_sensores(bme, gps, uv)`: arma el paquete con las lecturas; si no hay fix, no incluye posición.
+    *   `a_texto()`: convierte el paquete al texto que se transmite.
+    *   `desde_texto(texto)`: reconstruye el paquete en el receptor y devuelve `None` si el texto no es válido.
+*   **Clases `Aplicacion` y `AppTransmisor`**:
+    *   `Aplicacion.iniciar()` fija el orden de arranque (crear hardware, crear estación, iniciar estación) y `ejecutar()` repite `ciclo()` con una pausa de 10 ms. `_crear_lora()` crea el SPI y el SX127x y lo reutiliza cualquier nodo.
+    *   `AppTransmisor._crear_hardware()` y `_crear_estacion()` sobrescriben los métodos del padre: crean I²C, LoRa, sensores y LED (si `USAR_LEDS`) e inyectan las dependencias en la estación.
+    
 #### **1.5. Integración con la API**
 
 La estación envía sus datos a la API del repositorio `API-SENSOR-UNAM` (servidor Node.js con Express) cada 10 segundos.
